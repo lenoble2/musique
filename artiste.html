@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espace Artiste - Publication & Gestion</title>
+    <!-- Script de protection de l'accès client : Redirige si non autorisé -->
+    <script>
+        async function verifierAccesArtiste() {
+            try {
+                const res = await fetch('/api/verifier-session');
+                if (!res.ok) {
+                    alert("Accès restreint aux artistes connectés.");
+                    window.location.href = '/index.html';
+                    return;
+                }
+                const data = await res.json();
+                if (!data.utilisateur || (data.utilisateur.role !== 'artiste' && data.utilisateur.role !== 'admin')) {
+                    alert("Accès non autorisé.");
+                    window.location.href = '/index.html';
+                }
+            } catch (e) {
+                window.location.href = '/index.html';
+            }
+        }
+        verifierAccesArtiste();
+    </script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 10px; }
+        .container { max-width: 900px; margin: 0 auto 20px auto; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); box-sizing: border-box; }
+        h1, h2 { color: #333; text-align: center; font-size: 1.4em; }
+        form { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; }
+        label { font-weight: bold; color: #555; font-size: 0.9em; }
+        input[type="text"], input[type="number"], input[type="file"] { padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.95em; width: 100%; box-sizing: border-box; }
+        .btn-mettre-en-ligne { background: #28a745; color: white; border: none; padding: 10px; border-radius: 5px; font-size: 1em; cursor: pointer; font-weight: bold; width: 100%; }
+        .btn-mettre-en-ligne:hover { background: #218838; }
+        .nav-links { text-align: center; margin-top: 15px; }
+        .nav-links a { text-decoration: none; background: #007bff; color: white; padding: 8px 15px; border-radius: 5px; font-size: 0.9em; display: inline-block; }
+        .nav-links a:hover { background: #0056b3; }
+        .table-responsive { width: 100%; overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; min-width: 450px; }
+        th, td { padding: 10px; border: 1px solid #ddd; text-align: left; font-size: 0.9em; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .btn-supprimer { background: #dc3545; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 0.85em; }
+        .btn-supprimer:hover { background: #bd2130; }
+        .mini-pochette { width: 35px; height: 35px; object-fit: cover; border-radius: 4px; display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 Espace Artiste : Publier un morceau</h1>
+
+        <form action="/upload-morceau" method="POST" enctype="multipart/form-data">
+            <label for="titre">Nom de l'artiste</label>
+            <input type="text" id="titre" name="titre" required>
+
+            <label for="genre">Titre de la chanson</label>
+            <input type="text" id="genre" name="genre" placeholder="Ex: Nom du morceau..." required>
+
+            <label for="prix">Prix de téléchargement (en FCFA, 0 si gratuit)</label>
+            <input type="number" id="prix" name="prix" value="0" required>
+
+            <label for="pochette">Pochette / Bannière (Image)</label>
+            <input type="file" id="pochette" name="pochette" accept="image/*" required>
+
+            <label for="fichierAudio">Fichier Audio (MP3 ou WAV)</label>
+            <input type="file" id="fichierAudio" name="fichierAudio" accept="audio/*" required>
+
+            <button type="submit" class="btn-mettre-en-ligne">Mettre en ligne</button>
+        </form>
+
+        <div class="nav-links">
+            <a href="index.html">← Retour au catalogue</a>
+        </div>
+    </div>
+
+    <!-- Tableau de bord des œuvres de l'artiste -->
+    <div class="container">
+        <h2>📊 Mes Œuvres Publiées</h2>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Pochette</th>
+                        <th>Nom Artiste</th>
+                        <th>Titre Morceau</th>
+                        <th>Prix</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="artist-songs-body">
+                    <tr><td colspan="5" style="text-align: center;">Chargement de vos morceaux...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Portefeuille / Statistiques des gains de l'artiste -->
+    <div class="container">
+        <h2>💰 Portefeuille & Statistiques</h2>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Titre Morceau</th>
+                        <th>Vues</th>
+                        <th>Téléchargements</th>
+                        <th>Coût unitaire</th>
+                        <th>Total généré</th>
+                    </tr>
+                </thead>
+                <tbody id="artist-wallet-body">
+                    <tr><td colspan="5" style="text-align: center;">Chargement du portefeuille...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div style="text-align: right; margin-top: 15px; font-size: 1.1em; font-weight: bold;" id="total-caisse">
+            Somme totale en caisse : 0 FCFA
+        </div>
+    </div>
+
+    <script>
+        async function chargerMesMorceaux() {
+            const tbody = document.getElementById('artist-songs-body');
+            const tbodyWallet = document.getElementById('artist-wallet-body');
+            const totalCaisseDiv = document.getElementById('total-caisse');
+
+            try {
+                const response = await fetch('/api/mes-morceaux');
+                if (!response.ok) throw new Error("Erreur de chargement");
+                const morceaux = await response.json();
+                tbody.innerHTML = '';
+                tbodyWallet.innerHTML = '';
+
+                if (!Array.isArray(morceaux) || morceaux.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Vous n\'avez publié aucun morceau.</td></tr>';
+                    tbodyWallet.innerHTML = '<tr><td colspan="5" style="text-align: center;">Aucune donnée financière disponible.</td></tr>';
+                    totalCaisseDiv.innerText = 'Somme totale en caisse : 0 FCFA';
+                    return;
+                }
+
+                let sommeTotaleCaisse = 0;
+                morceaux.forEach(m => {
+                    const pochetteSrc = m.pochette_url || m.pochette || 'https://via.placeholder.com/35';
+                    const prixNum = Number(m.prix) || 0;
+                    const prixAffiche = (prixNum === 0) ? 'Gratuit' : prixNum + ' FCFA';
+                    const vues = m.vues || m.nombre_vues || 0;
+                    const telechargements = m.telechargements || m.nombre_telechargements || 0;
+                    const totalMorceau = telechargements * prixNum;
+                    sommeTotaleCaisse += totalMorceau;
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><img src="${pochetteSrc}" alt="Pochette" class="mini-pochette"></td>
+                            <td>${m.titre}</td>
+                            <td>${m.genre}</td>
+                            <td>${prixAffiche}</td>
+                            <td>
+                                <button class="btn-supprimer" onclick="supprimerMorceau(${m.id})">Supprimer</button>
+                            </td>
+                        </tr>`;
+                    tbodyWallet.innerHTML += `
+                        <tr>
+                            <td><strong>${m.genre}</strong></td>
+                            <td>${vues}</td>
+                            <td>${telechargements}</td>
+                            <td>${prixAffiche}</td>
+                            <td>${totalMorceau} FCFA</td>
+                        </tr>`;
+                });
+
+                totalCaisseDiv.innerText = `Somme totale en caisse : ${sommeTotaleCaisse} FCFA`;
+
+            } catch (err) {
+                console.error("Erreur :", err);
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: red;">Erreur de chargement.</td></tr>';
+                tbodyWallet.innerHTML = '<tr><td colspan="5" style="text-align: center; color: red;">Erreur de chargement.</td></tr>';
+            }
+        }
+
+        async function supprimerMorceau(id) {
+            if (confirm("Voulez-vous vraiment supprimer ce morceau ?")) {
+                try {
+                    const response = await fetch(`/api/admin/morceau/${id}`, { method: 'DELETE' });
+                    if (response.ok) {
+                        alert("Morceau supprimé avec succès.");
+                        chargerMesMorceaux();
+                    } else {
+                        alert("Erreur lors de la suppression.");
+                    }
+                } catch (err) {
+                    console.error("Erreur :", err);
+                }
+            }
+        }
+
+        chargerMesMorceaux();
+    </script>
+</body>
+</html>

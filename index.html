@@ -1,0 +1,277 @@
+
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catalogue Musical - Accueil</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 15px; }
+        .container { max-width: 800px; margin: 0 auto; }
+
+        header { display: flex; flex-direction: column; align-items: center; margin-bottom: 20px; text-align: center; }
+        h1 { color: #333; margin: 0 0 50px 0; }
+
+        .nav-links { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .nav-links a { text-decoration: none; background: #007bff; color: white; padding: 8px 12px; border-radius: 5px; font-size: 0.85em; }
+        .nav-links a:hover { background: #0056b3; }
+        .cart-badge { background: #ffc107 !important; color: #000 !important; font-weight: bold; }
+
+        /* Style de la barre de recherche */
+        .search-container { width: 100%; margin-bottom: 20px; display: flex; justify-content: center; }
+        .search-input { width: 100%; max-width: 500px; padding: 10px 15px; border: 1px solid #ccc; border-radius: 25px; font-size: 0.95em; outline: none; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05); }
+
+        /* Style de la bannière défilante pour les nouveaux artistes (pleine largeur de l'écran) */
+        .banniere-artistes {
+            width: 100vw;
+            position: relative;
+            left: 50%;
+            right: 50%;
+            margin-left: -50vw;
+            margin-right: -50vw;
+            overflow: hidden;
+            background: #222;
+            padding: 12px 0;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .banniere-track {
+            display: flex;
+            width: max-content;
+            animation: defilement 15s linear infinite;
+            gap: 15px;
+        }
+        .banniere-item {
+            width: 140px;
+            height: 90px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid #fff;
+            flex-shrink: 0;
+            background: #444;
+        }
+        .banniere-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        @keyframes defilement {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .morceau-card { background: #ffffff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px; }
+
+        .card-body { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+        .morceau-info { flex: 1; }
+        .morceau-info h3 { margin: 0 0 5px 0; color: #222; }
+        .morceau-info p { margin: 3px 0; color: #666; font-size: 0.9em; }
+        .prix { font-weight: bold; color: #28a745; }
+
+        .pochette-container { width: 110px; height: 90px; border-radius: 6px; overflow: hidden; background: #e9ecef; flex-shrink: 0; border: 1px solid #ddd; }
+        .pochette-container img { width: 100%; height: 100%; object-fit: cover; }
+
+        audio { width: 100%; margin-top: 5px; }
+
+        .btn-panier { background: #28a745; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 0.9em; align-self: flex-start; }
+        .btn-panier:hover { background: #218838; }
+
+        #cart-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .cart-content { background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 400px; }
+        .close-cart { background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; float: right; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎶 Nos Derniers Sons</h1>
+            <div class="nav-links">
+                <a href="auth.html">Connexion / Inscription</a>
+                <a href="#" id="lien-espace-artiste">Espace Artiste</a>
+                <a href="#" onclick="ouvrirPanier()" class="cart-badge">🛒 Panier (<span id="cart-count">0</span>)</a>
+            </div>
+        </header>
+
+        <!-- Champ de recherche par titre ou genre -->
+        <div class="search-container">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Rechercher un morceau par titre ou genre..." oninput="filtrerMorceaux()">
+        </div>
+
+        <!-- Bannière défilante pour les nouveaux artistes (3 images en boucle) -->
+        <div class="banniere-artistes">
+            <div class="banniere-track" id="banniere-track">
+                <!-- Les images seront injectées ou dupliquées ici par JS pour un défilement infini fluide -->
+            </div>
+        </div>
+
+        <div id="catalogue">
+            <p style="text-align: center;">Chargement des morceaux...</p>
+        </div>
+    </div>
+
+    <div id="cart-modal">
+        <div class="cart-content">
+            <button class="close-cart" onclick="fermerPanier()">X</button>
+            <h2>Mon Panier</h2>
+            <div id="cart-items"><p>Votre panier est vide.</p></div>
+            <hr>
+            <p><strong>Total : <span id="cart-total">0</span> FCFA</strong></p>
+            <button onclick="validerCommande()" style="background: #28a745; color: white; border: none; padding: 10px; width: 100%; border-radius: 5px; cursor: pointer; font-weight: bold;">Valider l'achat</button>
+        </div>
+    </div>
+
+    <script>
+        let panier = [];
+        let tousLesMorceaux = [];
+
+        // Empêcher l'accès non autorisé à l'Espace Artiste depuis le clic
+        document.getElementById('lien-espace-artiste').addEventListener('click', async (e) => {
+            e.preventDefault();
+            try {
+                const res = await fetch('/api/verifier-session');
+                if (!res.ok) {
+                    alert("Accès refusé : Veuillez vous connecter avec un compte Artiste.");
+                    window.location.href = 'auth.html';
+                    return;
+                }
+                const data = await res.json();
+                if (data.utilisateur && (data.utilisateur.role === 'artiste' || data.utilisateur.role === 'admin')) {
+                    window.location.href = 'artiste.html';
+                } else {
+                    alert("Accès réservé exclusivement aux artistes.");
+                    window.location.href = 'auth.html';
+                }
+            } catch (err) {
+                alert("Veuillez vous connecter d'abord.");
+                window.location.href = 'auth.html';
+            }
+        });
+
+        async function chargerMorceaux() {
+            try {
+                const response = await fetch('/api/morceaux');
+                tousLesMorceaux = await response.json();
+
+                // Remplir la bannière des nouveaux artistes avec les pochettes disponibles (ou images par défaut)
+                const trackDiv = document.getElementById('banniere-track');
+                trackDiv.innerHTML = '';
+                
+                let imagesBanniere = tousLesMorceaux.map(m => m.pochette_url).filter(url => url);
+                if (imagesBanniere.length === 0) {
+                    imagesBanniere = ['https://via.placeholder.com/140x90?text=Artiste+1', 'https://via.placeholder.com/140x90?text=Artiste+2', 'https://via.placeholder.com/140x90?text=Artiste+3'];
+                }
+
+                // Dupliquer le tableau pour assurer une boucle fluide sans coupure
+                let itemsHtml = '';
+                const listeImages = [...imagesBanniere, ...imagesBanniere, ...imagesBanniere];
+                listeImages.forEach(imgUrl => {
+                    itemsHtml += `<div class="banniere-item"><img src="${imgUrl}" alt="Nouvel Artiste"></div>`;
+                });
+                trackDiv.innerHTML = itemsHtml;
+
+                afficherMorceaux(tousLesMorceaux);
+            } catch (err) {
+                console.error("Erreur de chargement :", err);
+                document.getElementById('catalogue').innerHTML = '<p style="text-align: center; color: red;">Erreur lors du chargement des morceaux.</p>';
+            }
+        }
+
+        function afficherMorceaux(morceaux) {
+            const catalogueDiv = document.getElementById('catalogue');
+            catalogueDiv.innerHTML = '';
+
+            if (morceaux.length === 0) {
+                catalogueDiv.innerHTML = '<p style="text-align: center;">Aucun morceau trouvé.</p>';
+                return;
+            }
+
+            morceaux.forEach(m => {
+                const card = document.createElement('div');
+                card.className = 'morceau-card';
+
+                const textePrix = m.prix > 0 ? m.prix + ' FCFA' : 'Gratuit';
+                const imageHtml = m.pochette_url ? `<img src="${m.pochette_url}" alt="Pochette">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#aaa;font-size:0.8em;">🎵</div>`;
+
+                card.innerHTML = `
+                    <div class="card-body">
+                        <div class="morceau-info">
+                            <h3>${m.titre}</h3>
+			<p>Titre : <strong>${m.genre}</strong></p>
+
+                            <p class="prix">Prix : ${textePrix}</p>
+                        </div>
+                        <div class="pochette-container">
+                            ${imageHtml}
+                        </div>
+                    </div>
+                    <audio controls src="${m.fichier_url}"></audio>
+                    <button class="btn-panier" onclick='ajouterAuPanier(${JSON.stringify(m)})'>➕ Ajouter au panier</button>
+                `;
+                catalogueDiv.appendChild(card);
+            });
+        }
+
+        function filtrerMorceaux() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const morceauxFiltres = tousLesMorceaux.filter(m => 
+                m.titre.toLowerCase().includes(query) || 
+                m.genre.toLowerCase().includes(query)
+            );
+            afficherMorceaux(morceauxFiltres);
+        }
+
+        function ajouterAuPanier(morceau) {
+            if (!panier.some(item => item.id === morceau.id)) {
+                panier.push(morceau);
+                mettreAJourPanier();
+                alert(`"${morceau.titre}" a été ajouté au panier !`);
+            } else {
+                alert("Ce morceau est déjà dans votre panier.");
+            }
+        }
+
+        function mettreAJourPanier() {
+            document.getElementById('cart-count').innerText = panier.length;
+            const cartItemsDiv = document.getElementById('cart-items');
+            cartItemsDiv.innerHTML = '';
+
+            if (panier.length === 0) {
+                cartItemsDiv.innerHTML = '<p>Votre panier est vide.</p>';
+                document.getElementById('cart-total').innerText = '0';
+                return;
+            }
+
+            let total = 0;
+            panier.forEach((item, index) => {
+                total += item.prix;
+                cartItemsDiv.innerHTML += `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span>${item.titre} (${item.prix} FCFA)</span>
+                        <button onclick="retirerDuPanier(${index})" style="background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; padding: 2px 6px;">❌</button>
+                    </div>
+                `;
+            });
+            document.getElementById('cart-total').innerText = total;
+        }
+
+        function retirerDuPanier(index) {
+            panier.splice(index, 1);
+            mettreAJourPanier();
+        }
+
+        function ouvrirPanier() { document.getElementById('cart-modal').style.display = 'flex'; }
+        function fermerPanier() { document.getElementById('cart-modal').style.display = 'none'; }
+
+        function validerCommande() {
+            if (panier.length === 0) { alert("Votre panier est vide !"); return; }
+            alert("Merci pour votre commande !");
+            panier = [];
+            mettreAJourPanier();
+            fermerPanier();
+        }
+
+        chargerMorceaux();
+    </script>
+</body>
+</html>
