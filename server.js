@@ -1,5 +1,4 @@
 
-
 const express = require('express');
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
@@ -47,15 +46,15 @@ app.get('/artiste.html', (req, res, next) => {
 // Servir les fichiers statiques
 app.use(express.static(path.join(__dirname)));
 
-// Route pour l'inscription
+// Route pour l'inscription (modifiée pour utiliser phone au lieu d'email)
 app.post('/inscription', async (req, res) => {
-    const { nom, email, role, password } = req.body;
+    const { nom, phone, role, password } = req.body;
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
         const { data, error } = await supabase
             .from('utilisateurs')
-            .insert([{ nom, email, role, password: hashedPassword }])
-            .select('id, nom, role')
+            .insert([{ nom, phone, role, password: hashedPassword }])
+            .select('id, nom, role, phone')
             .single();
 
         if (error) throw error;
@@ -68,14 +67,14 @@ app.post('/inscription', async (req, res) => {
     }
 });
 
-// Route pour la connexion
+// Route pour la connexion (modifiée pour utiliser phone au lieu d'email)
 app.post('/login', async (req, res) => {
-    const { email, password } = req.body;
+    const { phone, password } = req.body;
     try {
         const { data: utilisateurs, error } = await supabase
             .from('utilisateurs')
             .select('*')
-            .or(`email.eq.${email},nom.eq.${email}`);
+            .or(`phone.eq.${phone},nom.eq.${phone}`);
 
         if (error) throw error;
         if (!utilisateurs || utilisateurs.length === 0) {
@@ -84,6 +83,7 @@ app.post('/login', async (req, res) => {
 
         const utilisateur = utilisateurs[0];
         const match = await bcrypt.compare(password, utilisateur.password);
+
         if (!match) {
             return res.status(400).send("Mot de passe incorrect.");
         }
@@ -91,7 +91,7 @@ app.post('/login', async (req, res) => {
         req.session.utilisateur = {
             id: utilisateur.id,
             nom: utilisateur.nom,
-            email: utilisateur.email,
+            phone: utilisateur.phone,
             role: utilisateur.role
         };
         console.log(`Connexion réussie pour : ${utilisateur.nom} (${utilisateur.role})`);
