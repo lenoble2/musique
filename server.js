@@ -5,7 +5,6 @@ const bcrypt = require('bcryptjs');
 const { createClient } = require('@supabase/supabase-js');
 const path = require('path');
 const multer = require('multer');
-const fs = require('fs');
 const session = require('express-session');
 const app = express();
 const PORT = 10005;
@@ -46,7 +45,7 @@ app.get('/artiste.html', (req, res, next) => {
 // Servir les fichiers statiques
 app.use(express.static(path.join(__dirname)));
 
-// Route pour l'inscription (modifiée pour utiliser phone au lieu d'email)
+// Route pour l'inscription
 app.post('/inscription', async (req, res) => {
     const { nom, phone, role, password } = req.body;
     try {
@@ -67,7 +66,7 @@ app.post('/inscription', async (req, res) => {
     }
 });
 
-// Route pour la connexion (modifiée pour utiliser phone au lieu d'email)
+// Route pour la connexion
 app.post('/login', async (req, res) => {
     const { phone, password } = req.body;
     try {
@@ -109,36 +108,49 @@ app.post('/login', async (req, res) => {
     }
 });
 
-// Créer un dossier 'uploads' localement s'il n'existe pas
-const uploadDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadDir)){
-    fs.mkdirSync(uploadDir);
-}
+// Configuration de Multer en mémoire (pour stocker temporairement le fichier reçu avant de l'envoyer sur Supabase Storage)
+const upload = multer({ storage: multer.memoryStorage() });
 
-// Configuration du stockage des fichiers avec Multer
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, 'uploads/');
-    },
-    filename: function (req, file, cb) {
-        cb(null, Date.now() + '-' + file.originalname);
-    }
-});
-const upload = multer({ storage: storage });
-
-// Route pour enregistrer le morceau et sa pochette
+// Route pour enregistrer le morceau et sa pochette directement sur Supabase Storage
 app.post('/upload-morceau', upload.fields([
     { name: 'fichierAudio', maxCount: 1 },
     { name: 'pochette', maxCount: 1 }
 ]), async (req, res) => {
     const { titre, genre, prix } = req.body;
-    const fichierUrl = req.files['fichierAudio'] ? `/uploads/${req.files['fichierAudio'][0].filename}` : '';
-    const pochetteUrl = req.files['pochette'] ? `/uploads/${req.files['pochette'][0].filename}` : '';
-
-    console.log("Session utilisateur actuelle :", req.session.utilisateur);
     const artisteId = req.session && req.session.utilisateur ? (req.session.utilisateur.id || req.session.utilisateur.userId) : null;
 
     try {
+        let fichierUrl = '';
+        let pochetteUrl = '';
+
+        // Fonction pour envoyer un fichier vers le bucket 'fichiers' de Supabase
+        async function uploadToSupabaseStorage(file, folder) {
+            const fileName = `${folder}/${Date.now()}-${file.originalname}`;
+            const { data, error } = await supabase.storage
+                .from('fichiers')
+                .upload(fileName, file.buffer, {
+                    contentType: file.mimetype,
+                    upsert: true
+                });
+
+            if (error) throw error;
+
+            // Récupérer l'URL publique permanente
+            const { data: publicUrlData } = supabase.storage
+                .from('fichiers')
+                .getPublicUrl(fileName);
+
+            return publicUrlData.publicUrl;
+        }
+
+        if (req.files['fichierAudio']) {
+            fichierUrl = await uploadToSupabaseStorage(req.files['fichierAudio'][0], 'audios');
+        }
+
+        if (req.files['pochette']) {
+            pochetteUrl = await uploadToSupabaseStorage(req.files['pochette'][0], 'pochettes');
+        }
+
         const { data, error } = await supabase
             .from('morceaux')
             .insert([{
@@ -154,7 +166,7 @@ app.post('/upload-morceau', upload.fields([
 
         if (error) throw error;
 
-        console.log("Nouveau morceau publié avec pochette :", data);
+        console.log("Nouveau morceau publié avec pochette sur Supabase Storage :", data);
         res.send(`
             <!DOCTYPE html>
             <html lang="fr">
@@ -189,9 +201,6 @@ app.post('/upload-morceau', upload.fields([
         res.status(500).send("Erreur serveur lors de la mise en ligne.");
     }
 });
-
-// Rendre le dossier 'uploads' accessible publiquement
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Route pour récupérer la liste de tous les morceaux
 app.get('/api/morceaux', async (req, res) => {
