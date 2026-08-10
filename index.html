@@ -3,6 +3,10 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0f172a">
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catalogue Musical - Accueil</title>
@@ -272,6 +276,28 @@
         }
 
         chargerMorceaux();
-    </script>
+  
+
+  // Enregistrement du Service Worker (nécessaire pour une PWA)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => console.log('Service Worker enregistré avec succès', reg))
+        .catch(err => console.error('Erreur d\'enregistrement du Service Worker', err));
+    });
+  }
+
+  // Gestion de l'invite d'installation personnalisée ou automatique
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    // Empêche Chrome d'afficher la mini-infobar automatiquement (optionnel, si vous voulez déclencher via un bouton)
+    // e.preventDefault();
+    deferredPrompt = e;
+    console.log('Événement beforeinstallprompt déclenché');
+  });
+</script>
+
+
+
 </body>
 </html>

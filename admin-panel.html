@@ -19,11 +19,9 @@
         th, td { padding: 10px; border: 1px solid #ddd; text-align: left; font-size: 0.9em; }
         th { background-color: #007bff; color: white; }
         tr:nth-child(even) { background-color: #f9f9f9; }
-
         .badge-artiste { background: #17a2b8; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8em; }
         .badge-client { background: #ffc107; color: black; padding: 4px 8px; border-radius: 4px; font-size: 0.8em; }
         .badge-admin { background: #dc3545; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8em; }
-
         .btn-supprimer { background: #dc3545; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 0.85em; }
         .btn-supprimer:hover { background: #bd2130; }
         .mini-pochette { width: 35px; height: 35px; object-fit: cover; border-radius: 4px; display: block; }
@@ -44,7 +42,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Nom / Pseudo</th>
-                        <th>Email</th>
+                        <th>Téléphone</th>
                         <th>Rôle</th>
                         <th>Actions</th>
                     </tr>
@@ -98,7 +96,7 @@
 
                 users.forEach(u => {
                     const nomUser = u.nom || u.username || u.pseudo || u.prenom || 'Inconnu';
-                    const emailUser = u.email || u.mail || 'Non renseigné';
+                    const phoneUser = u.phone || u.telephone || 'Non renseigné';
                     const roleUser = u.role || u.type || 'client';
 
                     let badgeClass = 'badge-client';
@@ -109,7 +107,7 @@
                         <tr>
                             <td>${u.id}</td>
                             <td>${nomUser}</td>
-                            <td>${emailUser}</td>
+                            <td>${phoneUser}</td>
                             <td><span class="${badgeClass}">${roleUser}</span></td>
                             <td>
                                 ${roleUser !== 'admin' ? `<button class="btn-supprimer" onclick="supprimerUtilisateur(${u.id})">Supprimer</button>` : '<span>Protégé</span>'}
