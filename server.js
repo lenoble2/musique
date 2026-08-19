@@ -9,10 +9,19 @@ const session = require('express-session');
 const app = express();
 const PORT = 10005;
 
-// Configuration de la connexion Supabase
+// Configuration de la connexion Supabase avec un timeout étendu à 60 secondes
 const supabaseUrl = process.env.SUPABASE_URL || 'https://f2j3fpwynwn7pm43sh02oa.supabase.co';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabase = createClient(supabaseUrl, supabaseKey);
+const supabase = createClient(supabaseUrl, supabaseKey, {
+    global: {
+        fetch: (url, options = {}) => {
+            return fetch(url, {
+                ...options,
+                signal: AbortSignal.timeout(60000) // 60 secondes pour éviter le timeout sur les gros fichiers
+            });
+        }
+    }
+});
 
 // Middleware pour analyser les données des formulaires et du JSON
 app.use(express.urlencoded({ extended: true }));
@@ -291,3 +300,4 @@ app.delete('/api/admin/morceau/:id', async (req, res) => {
 app.listen(PORT, () => {
     console.log(`Serveur démarré avec succès sur http://localhost:${PORT}`);
 });
+
